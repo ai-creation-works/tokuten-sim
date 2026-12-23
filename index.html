@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>特典総額 比較シミュレーター（試作）</title>
+<style>
+  /* このページ自体の見た目（WordPressに設置するときは不要） */
+  body { margin: 0; padding: 24px 12px 48px; background: #f3f5f8; font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; color: #1c2733; }
+  .demo-note { max-width: 480px; margin: 0 auto 14px; font-size: 12px; line-height: 1.7; color: #5a6878; }
+  .demo-note strong { color: #1c2733; }
+</style>
+</head>
+<body>
+
+<p class="demo-note"><strong>試作版です。</strong>ここから下の枠が、記事の本文に設置する計算機です。金額は募集文の例をもとにした仮のもので、「仮」と付いた組み合わせは見本用に置いた数字です。</p>
+
+<!-- ▼▼▼ ここから計算機（この範囲をそのまま本文に貼り付けます） ▼▼▼ -->
+<div class="tkc" id="tkc">
+<style>
+  .tkc { --tkc-main: #0aa86b; --tkc-main-dark: #078553; --tkc-sub: #2f6fde; --tkc-win: #fff7d6; --tkc-line: #dfe5ec; --tkc-text: #1c2733; --tkc-mute: #66758a;
+    box-sizing: border-box; max-width: 480px; margin: 0 auto; padding: 14px; background: #fff; border: 1px solid var(--tkc-line); border-radius: 14px;
+    font-family: inherit; font-size: 14px; line-height: 1.5; color: var(--tkc-text); text-align: left; }
+  .tkc *, .tkc *::before, .tkc *::after { box-sizing: border-box; }
+  .tkc p, .tkc h3, .tkc ul, .tkc li, .tkc dl, .tkc dt, .tkc dd { margin: 0; padding: 0; list-style: none; border: 0; background: none; }
+  .tkc button { font: inherit; color: inherit; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+  .tkc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tkc-title { font-size: 15px; font-weight: 700; line-height: 1.4; }
+  .tkc-period { font-size: 12px; color: var(--tkc-mute); white-space: nowrap; }
+
+  .tkc-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .tkc-label { flex: 0 0 4.2em; font-size: 12px; font-weight: 700; color: var(--tkc-mute); }
+  .tkc-seg { flex: 1; display: flex; padding: 3px; gap: 3px; background: #eef1f5; border-radius: 10px; }
+  .tkc-seg button { flex: 1; min-height: 40px; padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 700; color: var(--tkc-mute); line-height: 1.25; }
+  .tkc-seg button[aria-pressed="true"] { background: #fff; color: var(--tkc-text); box-shadow: 0 1px 3px rgba(20, 40, 70, .18); }
+  .tkc-seg button:focus-visible, .tkc-cta:focus-visible, .tkc-more:focus-visible { outline: 2px solid var(--tkc-sub); outline-offset: 2px; }
+  .tkc-seg--period button { min-height: 34px; font-size: 12px; font-weight: 600; }
+
+  .tkc-verdict { margin-top: 12px; padding: 9px 10px; border-radius: 10px; background: var(--tkc-win); font-size: 14px; font-weight: 700; text-align: center; line-height: 1.45; }
+  .tkc-verdict b { font-size: 18px; color: #c44a00; font-variant-numeric: tabular-nums; }
+  .tkc-verdict small { display: block; font-size: 11px; font-weight: 400; color: var(--tkc-mute); }
+
+  .tkc-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .tkc-card { position: relative; display: flex; flex-direction: column; padding: 12px 10px 10px; border: 2px solid var(--tkc-line); border-radius: 12px; background: #fff; }
+  .tkc-card.is-win { border-color: var(--tkc-main); }
+  .tkc-badge { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; background: var(--tkc-main); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .tkc-card:not(.is-win) .tkc-badge { display: none; }
+  .tkc-route { font-size: 12px; font-weight: 700; color: var(--tkc-mute); text-align: center; }
+  .tkc-total { margin-top: 2px; text-align: center; font-size: 24px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .tkc-total small { font-size: 11px; font-weight: 600; color: var(--tkc-mute); }
+  .tkc-items { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tkc-line); flex: 1; }
+  .tkc-items li { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; line-height: 1.45; padding: 2px 0; }
+  .tkc-items .n { color: var(--tkc-mute); }
+  .tkc-items .v { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tkc-items .is-none .v { font-weight: 400; color: #9aa6b4; }
+  .tkc-cta { display: block; margin-top: 10px; padding: 11px 6px; border-radius: 10px; background: var(--tkc-sub); color: #fff !important; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none !important; line-height: 1.3; }
+  .tkc-card.is-win .tkc-cta { background: var(--tkc-main); box-shadow: 0 3px 0 var(--tkc-main-dark); }
+  .tkc-cta span { display: block; font-size: 10.5px; font-weight: 400; opacity: .92; }
+
+  .tkc-foot { margin-top: 10px; font-size: 11px; color: var(--tkc-mute); line-height: 1.6; }
+  .tkc-foot .tkc-kari { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 4px; background: #ffe2e2; color: #b42318; font-weight: 700; }
+  .tkc[data-compact="1"] .tkc-items { display: none; }
+  .tkc-more { display: block; width: 100%; margin-top: 8px; padding: 6px; border: 0; background: none; font-size: 12px; color: var(--tkc-sub); text-decoration: underline; }
+
+  @media (max-width: 340px) {
+    .tkc { padding: 10px; }
+    .tkc-total { font-size: 20px; }
+    .tkc-label { flex-basis: 3.6em; }
+  }
+</style>
+
+<div class="tkc-head">
+  <h3 class="tkc-title" data-tkc="title"></h3>
+  <p class="tkc-period" data-tkc="period"></p>
+</div>
+
+<div class="tkc-row" data-tkc="period-row">
+  <span class="tkc-label">期間</span>
+  <div class="tkc-seg tkc-seg--period" role="group" aria-label="キャンペーン期間" data-tkc="periods"></div>
+</div>
+<div class="tkc-row">
+  <span class="tkc-label">契約方法</span>
+  <div class="tkc-seg" role="group" aria-label="契約方法" data-tkc="contracts"></div>
+</div>
+<div class="tkc-row">
+  <span class="tkc-label">プラン</span>
+  <div class="tkc-seg" role="group" aria-label="プラン" data-tkc="plans"></div>
+</div>
+
+<p class="tkc-verdict" data-tkc="verdict" aria-live="polite"></p>
+
+<div class="tkc-cards">
+  <div class="tkc-card" data-tkc="card-official">
+    <span class="tkc-badge">こちらがお得</span>
+    <p class="tkc-route" data-tkc="name-official"></p>
+    <p class="tkc-total"><span data-tkc="total-official"></span><small>円相当</small></p>
+    <ul class="tkc-items" data-tkc="items-official"></ul>
+    <a class="tkc-cta" data-tkc="cta-official" href="#" rel="nofollow sponsored noopener"></a>
+  </div>
+  <div class="tkc-card" data-tkc="card-referral">
+    <span class="tkc-badge">こちらがお得</span>
+    <p class="tkc-route" data-tkc="name-referral"></p>
+    <p class="tkc-total"><span data-tkc="total-referral"></span><small>円相当</small></p>
+    <ul class="tkc-items" data-tkc="items-referral"></ul>
+    <a class="tkc-cta" data-tkc="cta-referral" href="#" rel="nofollow sponsored noopener"></a>
+  </div>
+</div>
+
+<button type="button" class="tkc-more" data-tkc="more" aria-expanded="true">内訳をたたむ</button>
+<p class="tkc-foot" data-tkc="foot"></p>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==========================================================
+     ▼ 書き換えるのはここだけです（金額・期間・リンク）
+     ・amount … 特典の金額（円）。対象外のときは 0 にして note に理由を書く
+     ・note   … amount が 0 のときに金額の代わりに出す言葉（有料／併用不可 など）
+     ・kari   … true にすると「仮の数字」の注意書きが出ます。確定したら消してください
+     ChatGPT などに「この TKC_DATA の○○を△△円に書き換えて」と頼めば更新できます。
+     ========================================================== */
+  var TKC_DATA = {
+    title: "通常経由と紹介経由の特典総額を比較",
+    routes: {
+      official: { name: "公式（通常）経由", button: "公式から申し込む", url: "#official" },
+      referral: { name: "紹介経由",         button: "紹介から申し込む", url: "#referral" }
+    },
+    contracts: [
+      { id: "mnp", label: "他社から乗り換え" },
+      { id: "new", label: "新規契約" }
+    ],
+    plans: [
+      { id: "best",  label: "ベストプラン" },
+      { id: "bestv", label: "ベストプランV" }
+    ],
+    periods: [
+      {
+        label: "12/14〜12/24", from: "2026-12-14", to: "2026-12-24",
+        offers: {
+          "mnp|bestv": {
+            official: [
+              { name: "PayPayポイント",   amount: 12000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" },
+              { name: "基本料2カ月0円",   amount: 5940 }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 14000 },
+              { name: "契約事務手数料無料", amount: 3850 },
+              { name: "基本料2カ月0円",   amount: 0, note: "併用不可" }
+            ]
+          },
+          "mnp|best": {
+            kari: true,
+            official: [
+              { name: "PayPayポイント",   amount: 10000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" },
+              { name: "基本料2カ月0円",   amount: 1980 }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 10000 },
+              { name: "契約事務手数料無料", amount: 3850 },
+              { name: "基本料2カ月0円",   amount: 0, note: "併用不可" }
+            ]
+          },
+          "new|bestv": {
+            kari: true,
+            official: [
+              { name: "PayPayポイント",   amount: 3000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" },
+              { name: "基本料2カ月0円",   amount: 5940 }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 3000 },
+              { name: "契約事務手数料無料", amount: 3850 },
+              { name: "基本料2カ月0円",   amount: 0, note: "併用不可" }
+            ]
+          },
+          "new|best": {
+            kari: true,
+            official: [
+              { name: "PayPayポイント",   amount: 3000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 3000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" }
+            ]
+          }
+        }
+      },
+      {
+        label: "12/25〜1/11", from: "2026-12-25", to: "2027-01-11",
+        offers: {
+          "mnp|bestv": {
+            official: [
+              { name: "PayPayポイント",   amount: 20000 },
+              { name: "契約事務手数料無料", amount: 3850 }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 14000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" }
+            ]
+          },
+          "mnp|best": {
+            kari: true,
+            official: [
+              { name: "PayPayポイント",   amount: 10000 },
+              { name: "契約事務手数料無料", amount: 3850 }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 10000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" }
+            ]
+          },
+          "new|bestv": {
+            kari: true,
+            official: [
+              { name: "PayPayポイント",   amount: 5000 },
+              { name: "契約事務手数料無料", amount: 3850 }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 3000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" }
+            ]
+          },
+          "new|best": {
+            kari: true,
+            official: [
+              { name: "PayPayポイント",   amount: 3000 },
+              { name: "契約事務手数料無料", amount: 3850 }
+            ],
+            referral: [
+              { name: "PayPayポイント",   amount: 3000 },
+              { name: "契約事務手数料",   amount: 0, note: "有料" }
+            ]
+          }
+        }
+      }
+    ]
+  };
+  /* ▲ 書き換えるのはここまで ================================ */
+
+  var root = document.getElementById("tkc");
+  if (!root) return;
+  var $ = function (key) { return root.querySelector('[data-tkc="' + key + '"]'); };
+  var yen = function (n) { return Number(n).toLocaleString("ja-JP"); };
+  var sum = function (items) { return items.reduce(function (t, it) { return t + (Number(it.amount) || 0); }, 0); };
+
+  // 今日の日付に合う期間を最初に選ぶ（どれにも入らなければ最後に終わる期間→なければ先頭）
+  function defaultPeriodIndex() {
+    var d = new Date();
+    var today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    var idx = -1;
+    TKC_DATA.periods.forEach(function (p, i) { if (idx < 0 && p.from <= today && today <= p.to) idx = i; });
+    if (idx >= 0) return idx;
+    TKC_DATA.periods.forEach(function (p, i) { if (p.from > today && idx < 0) idx = i; });
+    return idx >= 0 ? idx : TKC_DATA.periods.length - 1;
+  }
+
+  var state = { period: defaultPeriodIndex(), contract: TKC_DATA.contracts[0].id, plan: TKC_DATA.plans[TKC_DATA.plans.length - 1].id };
+
+  function buildSeg(key, list, getId, stateKey) {
+    var box = $(key);
+    list.forEach(function (item, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = item.label;
+      b.dataset.value = String(getId(item, i));
+      b.addEventListener("click", function () {
+        state[stateKey] = stateKey === "period" ? Number(b.dataset.value) : b.dataset.value;
+        render();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function paintSeg(key, value) {
+    Array.prototype.forEach.call($(key).children, function (b) {
+      b.setAttribute("aria-pressed", b.dataset.value === String(value) ? "true" : "false");
+    });
+  }
+
+  function paintItems(key, items) {
+    var ul = $(key);
+    ul.textContent = "";
+    items.forEach(function (it) {
+      var li = document.createElement("li");
+      var n = document.createElement("span"); n.className = "n"; n.textContent = it.name;
+      var v = document.createElement("span"); v.className = "v";
+      if (Number(it.amount) > 0) { v.textContent = yen(it.amount) + "円"; }
+      else { v.textContent = it.note || "対象外"; li.className = "is-none"; }
+      li.appendChild(n); li.appendChild(v); ul.appendChild(li);
+    });
+  }
+
+  function render() {
+    var period = TKC_DATA.periods[state.period];
+    var offer = period.offers[state.contract + "|" + state.plan];
+    var r = TKC_DATA.routes;
+
+    paintSeg("periods", state.period);
+    paintSeg("contracts", state.contract);
+    paintSeg("plans", state.plan);
+    $("period").textContent = "対象期間：" + period.label;
+
+    if (!offer) {
+      $("verdict").textContent = "この組み合わせの特典は準備中です";
+      ["official", "referral"].forEach(function (k) { $("total-" + k).textContent = "—"; paintItems("items-" + k, []); $("card-" + k).classList.remove("is-win"); });
+      $("foot").textContent = "";
+      return;
+    }
+
+    var tOff = sum(offer.official), tRef = sum(offer.referral), diff = tOff - tRef;
+    $("total-official").textContent = yen(tOff);
+    $("total-referral").textContent = yen(tRef);
+    paintItems("items-official", offer.official);
+    paintItems("items-referral", offer.referral);
+    $("card-official").classList.toggle("is-win", diff > 0);
+    $("card-referral").classList.toggle("is-win", diff < 0);
+
+    var v = $("verdict");
+    v.textContent = "";
+    if (diff === 0) {
+      v.textContent = "どちらの経由でも特典総額は同じです";
+    } else {
+      var win = diff > 0 ? r.official.name : r.referral.name;
+      v.appendChild(document.createTextNode(win + "のほうが "));
+      var b = document.createElement("b"); b.textContent = yen(Math.abs(diff)) + "円相当";
+      v.appendChild(b);
+      v.appendChild(document.createTextNode(" お得"));
+    }
+
+    var foot = $("foot");
+    foot.textContent = "";
+    if (offer.kari) {
+      var k = document.createElement("span"); k.className = "tkc-kari"; k.textContent = "仮";
+      foot.appendChild(k);
+      foot.appendChild(document.createTextNode("この組み合わせは見本用の仮の数字です。"));
+    } else {
+      foot.textContent = "特典の内容は時期によって変わります。申し込み前に公式サイトでご確認ください。";
+    }
+  }
+
+  // 初期表示
+  $("title").textContent = TKC_DATA.title;
+  buildSeg("periods", TKC_DATA.periods, function (_, i) { return i; }, "period");
+  buildSeg("contracts", TKC_DATA.contracts, function (c) { return c.id; }, "contract");
+  buildSeg("plans", TKC_DATA.plans, function (p) { return p.id; }, "plan");
+  if (TKC_DATA.periods.length < 2) $("period-row").style.display = "none";
+
+  ["official", "referral"].forEach(function (k) {
+    var route = TKC_DATA.routes[k];
+    $("name-" + k).textContent = route.name;
+    var a = $("cta-" + k);
+    a.href = route.url;
+    a.textContent = route.button;
+    var s = document.createElement("span"); s.textContent = "特典を受け取る ›";
+    a.appendChild(s);
+  });
+
+  $("more").addEventListener("click", function () {
+    var compact = root.getAttribute("data-compact") === "1";
+    root.setAttribute("data-compact", compact ? "0" : "1");
+    this.textContent = compact ? "内訳をたたむ" : "内訳を見る";
+    this.setAttribute("aria-expanded", compact ? "true" : "false");
+  });
+
+  render();
+})();
+</script>
+</div>
+<!-- ▲▲▲ ここまで計算機 ▲▲▲ -->
+
+</body>
+</html>
